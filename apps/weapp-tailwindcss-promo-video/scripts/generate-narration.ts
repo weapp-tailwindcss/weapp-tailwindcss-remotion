@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { execa } from 'execa'
-import { films, voices } from '../src/config'
+import { type SceneId, filmFor, isTypographyCut, voices } from '../src/config'
 import { scriptFor } from '../src/content/narration'
 import { voiceCacheValid } from './audio/cache'
 import { validateWords } from './audio/subtitles'
@@ -11,11 +11,16 @@ import { selection } from './selection'
 
 const errors: string[] = []
 for (const { locale, format } of selection(process.argv.slice(2)).variants) {
+  if (isTypographyCut(format, locale)) {
+    console.log(`${locale}/${format}: 无声字体成片，跳过配音。口播稿见 src/launch/voiceover.ts`)
+    continue
+  }
+  const film = filmFor(format, locale)
   const directory = path.join(audioDir, locale, format, 'voice')
   await fs.mkdir(directory, { recursive: true })
   const manifest = []
-  for (const scene of films[format].scenes) {
-    const script = scriptFor(locale, format, scene.id)
+  for (const scene of film.scenes) {
+    const script = scriptFor(locale, format, scene.id as SceneId)
     const text = script.spoken ?? script.captions.join(locale === 'en' ? ' ' : '')
     const file = path.join(directory, `${scene.id}.mp3`)
     const wordsFile = path.join(directory, `${scene.id}.words.json`)
@@ -45,7 +50,7 @@ for (const { locale, format } of selection(process.argv.slice(2)).variants) {
     manifest.push({ id: scene.id, duration, start: scene.from + scene.offset, text: display, captions: script.captions, words })
     console.log(`${locale}/${format}/${scene.id}: ${duration.toFixed(2)}s / ${maximum.toFixed(2)}s`)
   }
-  if (manifest.length !== films[format].scenes.length) {
+  if (manifest.length !== film.scenes.length) {
     continue
   }
   await fs.writeFile(path.join(audioDir, locale, format, 'voice.json'), `${JSON.stringify(manifest, null, 2)}\n`)

@@ -4,7 +4,7 @@ import process from 'node:process'
 import { bundle } from '@remotion/bundler'
 import { getCompositions, openBrowser, renderMedia, renderStill } from '@remotion/renderer'
 import { execa } from 'execa'
-import { compositionId, films, FPS } from '../src/config'
+import { compositionId, filmFor, FPS, isTypographyCut } from '../src/config'
 import { appRoot, outputDir, publicDir } from './paths'
 import { selection } from './selection'
 
@@ -18,7 +18,8 @@ try {
   for (const { locale, format } of variants) {
     const targetDir = path.join(outputDir, locale)
     await fs.mkdir(targetDir, { recursive: true })
-    const film = films[format]
+    const film = filmFor(format, locale)
+    const silent = isTypographyCut(format, locale)
     const composition = compositions.find(item => item.id === compositionId(format, locale))
     const cover = compositions.find(item => item.id === `${compositionId(format, locale)}Cover`)
     if (!composition || !cover) {
@@ -61,8 +62,7 @@ try {
       x264Preset: 'fast',
       pixelFormat: 'yuv420p',
       colorSpace: 'bt709',
-      audioCodec: 'aac',
-      audioBitrate: '192k',
+      ...(silent ? {} : { audioCodec: 'aac' as const, audioBitrate: '192k' }),
       imageFormat: 'jpeg',
       jpegQuality: 95,
       concurrency: Number(process.env.REMOTION_CONCURRENCY ?? 4),
@@ -75,7 +75,9 @@ try {
       },
     })
     const final = path.join(targetDir, `weapp-tailwindcss-${format}.mp4`)
-    await execa('ffmpeg', ['-v', 'error', '-y', '-i', rawPath, '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-movflags', '+faststart', final])
+    const probed = await execa('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=index', '-of', 'csv=p=0', rawPath])
+    const maps = ['-map', '0:v:0', ...(probed.stdout.trim() ? ['-map', '0:a:0'] : [])]
+    await execa('ffmpeg', ['-v', 'error', '-y', '-i', rawPath, ...maps, '-c', 'copy', '-movflags', '+faststart', final])
     await fs.unlink(rawPath)
     console.log(`完成：${final}`)
   }

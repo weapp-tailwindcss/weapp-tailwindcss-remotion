@@ -2,7 +2,7 @@
 
 此仓库维护 weapp-tailwindcss 的两套 Remotion 宣传片工程：
 
-- `apps/weapp-tailwindcss-promo-video` 提供中文和英文横版、竖版宣传片。
+- `apps/weapp-tailwindcss-promo-video` 提供中文 30 秒横版，以及英文横版、中英竖版宣传片。
 - `apps/lynx-promo-video` 提供 ReactLynx 集成的中文和英文宣传片。
 
 ## 环境

@@ -1,12 +1,49 @@
 # weapp-tailwindcss 中英文传播片
 
-面向前端开发者，以「Tailwind，不止 Web / Tailwind. Beyond the web.」开场。通过代码变化、目标端、开发生态和接入步骤介绍产品。中文与英文各有 60 秒横版、30 秒竖版，共四支视频；每套都有对应语言的旁白、画面与字幕。
+中文横版是一支 30 秒、1920×1080 的无声字体宣传片。英文横版仍是 60 秒，中文和英文竖版仍是 30 秒；这三支保留原来的旁白、字幕和配乐，开场仍是「Tailwind，不止 Web / Tailwind. Beyond the web.」。
+
+## 中文横版
+
+Composition 仍是 `WeappPromoLandscape`。30fps，900 帧，无声。画面按确认分镜：
+
+| 时间 | 画面 |
+| --- | --- |
+| 0:00–0:05 | 小程序里，也能这么写 Tailwind。编辑器里的 `class="px-4 py-2 text-white"` 逐个点亮，右侧按钮出现对应样式。 |
+| 0:05–0:13 | 同一套原子类，按目标端生成正确样式。`@import "tailwindcss";` 分出四条路径，落到微信、支付宝、抖音和 Web。 |
+| 0:13–0:22 | 现有项目，直接接入。先出现「不用改路由 / 不用换打包」，再依次点亮微信、支付宝、抖音、uni-app、Taro、Mpx。 |
+| 0:22–0:27 | 终端打出 `pnpm add -D tailwindcss weapp-tailwindcss`。 |
+| 0:27–0:30 | weapp-tailwindcss / tw.weapp.dev |
+
+预览和渲染：
+
+```bash
+pnpm --filter @weapp-tailwindcss/promo-video studio
+pnpm --filter @weapp-tailwindcss/promo-video render:frames --locale zh --format landscape
+pnpm --filter @weapp-tailwindcss/promo-video render:landscape --locale zh
+pnpm --filter @weapp-tailwindcss/promo-video render:covers --locale zh --format landscape
+```
+
+在 Remotion Studio 中打开 `WeappPromoLandscape`。这支不读取 `public/audio`。`prepare:media`、`voice`、`music` 和 `audio` 遇到中文横版会跳过，避免把旧旁白混进去。
+
+封面是开场镜头里三个类名都已点亮的那一帧，composition 为 `WeappPromoLandscapeCover`。
+
+### 以后加旁白
+
+口播稿在 `src/launch/voiceover.ts`，和五个镜头对齐。当前不合成，也不烧进画面：
+
+1. 小程序里，也能这么写 Tailwind。
+2. weapp-tailwindcss 用同一套原子类，按目标端生成正确样式。
+3. 不用改路由，不用换打包。现有小程序、uni-app、Taro，直接接入。
+4. 一行依赖，就能开始。
+5. 把 Tailwind 写进小程序，带到全端。
+
+要加旁白：按这五句合成语音，把音轨放进 `LaunchVideo`，再重新渲染。不要复用 60 秒版本的旧旁白，文案已经换过。中文横版因此不再附带 SRT/VTT。
 
 ## 交付
 
 | 目录 | 内容 |
 | --- | --- |
-| `out/zh/` | 中文横版 1920×1080、竖版 1080×1920，及封面、SRT/VTT |
+| `out/zh/` | 中文横版 1920×1080（30 秒，无声，无字幕文件）、竖版 1080×1920，及封面。竖版另有 SRT/VTT |
 | `out/en/` | 英文横版 1920×1080、竖版 1080×1920，及封面、SRT/VTT |
 | `subtitles/zh/`、`subtitles/en/` | 纳入版本管理的对应语言字幕 |
 | `out/verification-bilingual.json` | 四个版本的媒体实测报告 |
@@ -14,7 +51,7 @@
 
 每个语言目录中的成片名为 `weapp-tailwindcss-landscape.mp4` 和 `weapp-tailwindcss-portrait.mp4`，封面追加 `-cover.png`。首版中文成片仍保留在 `out/` 根目录，便于对比；根目录旧 SRT/VTT 也属于首版。
 
-视频为 H.264、30 FPS、yuv420p、BT.709、AAC 48 kHz 立体声及 faststart；横版 1800 帧，竖版 900 帧。声音目标 −16±1 LUFS，真峰值不高于 −1 dBTP。MP4 已烧录字幕，平台额外导入 SRT/VTT 时避免重复显示。
+带旁白的三支为 H.264、30 FPS、yuv420p、BT.709、AAC 48 kHz 立体声及 faststart。英文横版 1800 帧，竖版 900 帧。声音目标 −16±1 LUFS，真峰值不高于 −1 dBTP。这三支 MP4 已烧录字幕，平台额外导入 SRT/VTT 时避免重复显示。中文横版同样是 H.264、30 FPS、yuv420p、BT.709、faststart，共 900 帧，目前没有音轨。
 
 ## 环境与制作
 
@@ -49,13 +86,14 @@ Remotion 管理其后台 Headless Shell。可通过 `REMOTION_BROWSER_EXECUTABLE
 
 ## 编辑入口
 
-- `src/config.ts`：两套时间轴、画幅、语言、声音与字幕安全区。
-- `src/content/`：双语画面文案、旁白、字幕短语和动效关键词。英文独立编写；框架和代码标识保留官方名称。
+- `src/config.ts`：中文横版 30 秒时间轴，以及英文横版、竖版用的两套时间轴、画幅、语言、声音与字幕安全区。
+- `src/launch/`：中文横版的画面文案、分镜和口播稿。
+- `src/content/`：英文横版和两支竖版的画面文案、旁白、字幕短语和动效关键词。英文独立编写；框架和代码标识保留官方名称。
 - `src/scenes/`、`src/components/`：按帧驱动的镜头、光带和界面设计示意；代码变化与接入步骤使用对应语言的实际语音关键词时间切换。
 - `scripts/audio/`：字幕映射、两行断行、缓存校验、120 BPM 原创电子音乐合成。`audio` 脚本完成旁白压低与两遍响度归一。
 - `src/generated/`：语音对齐后的字幕和镜头内部切换时间。更新旁白后先重新执行 `voice`、`audio`，再渲染；增加文字后执行 `fonts`，更改时长后执行 `music`。
 
-中文 composition 仍为 `WeappPromoLandscape`、`WeappPromoPortrait`；英文追加 `En`。四个封面在对应 composition ID 后追加 `Cover`。
+中文 composition 仍为 `WeappPromoLandscape`、`WeappPromoPortrait`；英文追加 `En`。四个封面在对应 composition ID 后追加 `Cover`。`WeappPromoLandscape` 现在是 30 秒无声分镜，不再使用 `src/generated/` 里的中文横版字幕时间。
 
 ## 内容与素材依据
 

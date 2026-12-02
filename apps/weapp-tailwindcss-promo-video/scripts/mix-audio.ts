@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { execa } from 'execa'
-import { films } from '../src/config'
+import { type SceneId, filmFor, isTypographyCut } from '../src/config'
 import { motionMarkers } from '../src/content/narration'
 import { beatTimes, createCues, serializeCues } from './audio/subtitles'
 import { appRoot, audioDir, outputDir } from './paths'
@@ -16,6 +16,11 @@ const previous: Record<string, Record<string, ReturnType<typeof createCues>>> = 
 const subtitles: Record<string, Record<string, ReturnType<typeof createCues>>> = Object.fromEntries(Object.entries(previous).filter(([key]) => key === 'zh' || key === 'en'))
 await fs.mkdir(outputDir, { recursive: true })
 for (const { locale, format } of selection(process.argv.slice(2)).variants) {
+  if (isTypographyCut(format, locale)) {
+    console.log(`${locale}/${format}: 无声字体成片，跳过混音与字幕。`)
+    continue
+  }
+  const film = filmFor(format, locale)
   const directory = path.join(audioDir, locale, format)
   const voices: Voice[] = JSON.parse(await fs.readFile(path.join(directory, 'voice.json'), 'utf8'))
   const inputs = ['-i', path.join(directory, 'music.wav')]
@@ -28,7 +33,7 @@ for (const { locale, format } of selection(process.argv.slice(2)).variants) {
   })
   const duck = voices.map(voice => `min(1,max(0,(t-${voice.start - 0.15})/0.15))*min(1,max(0,(${voice.start + voice.duration + 0.2}-t)/0.2))`).join('+')
   filters.push(`[0:a]volume='0.43-0.24*min(1,${duck})':eval=frame[music]`)
-  filters.push(`${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=longest,atrim=duration=${films[format].seconds}[mixed]`)
+  filters.push(`${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=longest,atrim=duration=${film.seconds}[mixed]`)
   const mixFile = path.join(directory, 'mix.wav')
   await execa('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', filters.join(';'), '-map', '[mixed]', '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s24le', mixFile])
   const first = await execa('ffmpeg', ['-hide_banner', '-i', mixFile, '-af', 'loudnorm=I=-16:TP=-1.2:LRA=9:print_format=json', '-f', 'null', '-'])
@@ -41,8 +46,8 @@ for (const { locale, format } of selection(process.argv.slice(2)).variants) {
   await execa('ffmpeg', ['-v', 'error', '-y', '-i', mixFile, '-af', filter, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s24le', path.join(directory, 'master.wav')])
   timing[locale] ??= {}
   timing[locale][format] = Object.fromEntries(voices.map((voice) => {
-    const scene = films[format].scenes.find(scene => scene.id === voice.id)!
-    return [voice.id, beatTimes(voice, motionMarkers[locale][format][scene.id] ?? [], scene.offset)]
+    const scene = film.scenes.find(scene => scene.id === voice.id)!
+    return [voice.id, beatTimes(voice, motionMarkers[locale][format][scene.id as SceneId] ?? [], scene.offset)]
   }))
   subtitles[locale] ??= {}
   subtitles[locale][format] = createCues(voices, locale)

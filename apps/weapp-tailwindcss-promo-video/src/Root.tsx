@@ -1,5 +1,5 @@
 import { Composition, Still } from 'remotion'
-import { compositionId, films, FORMATS, FPS, LOCALES } from './config'
+import { compositionId, filmFor, FORMATS, FPS, LOCALES } from './config'
 import { PromoCover, PromoVideo } from './Video'
 import './styles.css'
 
@@ -7,7 +7,7 @@ export function RemotionRoot() {
   return (
     <>
       {LOCALES.flatMap(locale => FORMATS.map((format) => {
-        const film = films[format]
+        const film = filmFor(format, locale)
         const id = compositionId(format, locale)
         return (
           <div key={id}>

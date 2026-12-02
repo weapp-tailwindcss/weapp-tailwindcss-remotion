@@ -1,27 +1,37 @@
 import { describe, expect, it } from 'vitest'
 import { wrapCaption } from '../scripts/audio/subtitles'
-import { compositionId, films, FORMATS, FPS, getFormat, getLocale, LOCALES, sceneAtFrame } from './config'
+import { compositionId, type SceneId, filmFor, films, FORMATS, FPS, getFormat, getLocale, isTypographyCut, LOCALES, sceneAtFrame } from './config'
 import { copy } from './content/copy'
 import { scriptFor } from './content/narration'
+import { installCommand, launchCopy } from './launch/copy'
 
 describe('双语独立剪辑', () => {
   for (const locale of LOCALES) {
     for (const format of FORMATS) {
       it(`${locale}/${format} 完整覆盖且文案可读`, () => {
-        const film = films[format]
+        const film = filmFor(format, locale)
         expect(film.width / film.height).toBeCloseTo(format === 'landscape' ? 16 / 9 : 9 / 16)
-        expect(film.seconds).toBe(format === 'landscape' ? 60 : 30)
         for (let frame = 0; frame < film.seconds * FPS; frame++) {
           expect(film.scenes.filter(scene => frame >= scene.from * FPS && frame < (scene.from + scene.duration) * FPS)).toHaveLength(1)
+        }
+        if (isTypographyCut(format, locale)) {
+          expect(film.seconds).toBe(30)
+          expect(film.scenes.map(scene => scene.id)).toEqual(['open', 'fanout', 'integrate', 'install', 'end'])
+          expect(launchCopy.open).toBe('小程序里，也能这么写 Tailwind')
+          expect(installCommand).toBe('pnpm add -D tailwindcss weapp-tailwindcss')
+          return
+        }
+        expect(film.seconds).toBe(format === 'landscape' ? 60 : 30)
+        for (let frame = 0; frame < film.seconds * FPS; frame++) {
           expect(sceneAtFrame(format, frame)).toBeDefined()
         }
         expect(film.scenes.at(-1)?.id).toBe('cta')
         expect(film.scenes.at(-1)?.duration).toBeGreaterThanOrEqual(4)
         expect(sceneAtFrame(format, film.seconds * FPS)).toBeUndefined()
         for (const scene of film.scenes) {
-          const script = scriptFor(locale, format, scene.id)
+          const script = scriptFor(locale, format, scene.id as SceneId)
           expect(script.captions.length).toBeGreaterThan(0)
-          expect(copy[locale].heading[scene.id]).toHaveLength(2)
+          expect(copy[locale].heading[scene.id as SceneId]).toHaveLength(2)
           for (const caption of script.captions) {
             expect(wrapCaption(caption, locale).split('\n').length).toBeLessThanOrEqual(2)
           }

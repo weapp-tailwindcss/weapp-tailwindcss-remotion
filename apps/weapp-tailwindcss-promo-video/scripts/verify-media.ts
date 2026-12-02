@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { execa } from 'execa'
-import { films, FPS } from '../src/config'
+import { type SceneId, filmFor, FPS, isTypographyCut } from '../src/config'
 import { motionMarkers, scriptFor } from '../src/content/narration'
 import { beatTimes, createCues, serializeCues } from './audio/subtitles'
 import { appRoot, audioDir, outputDir } from './paths'
@@ -38,7 +38,7 @@ const timing: Record<string, Record<string, Record<string, number[]>>> = JSON.pa
 const generated: Record<string, Record<string, Cue[]>> = JSON.parse(await fs.readFile(path.join(appRoot, 'src', 'generated', 'subtitles.json'), 'utf8'))
 for (const { locale, format } of selection(process.argv.slice(2)).variants) {
   const targetDir = path.join(outputDir, locale)
-  const film = films[format]
+  const film = filmFor(format, locale)
   const file = path.join(targetDir, `weapp-tailwindcss-${format}.mp4`)
   const { stdout } = await execa('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file])
   const media = JSON.parse(stdout)
@@ -46,20 +46,27 @@ for (const { locale, format } of selection(process.argv.slice(2)).variants) {
   const audio = media.streams.find((stream: { codec_type: string }) => stream.codec_type === 'audio')
   assert(video?.width === film.width && video?.height === film.height && video?.codec_name === 'h264' && video?.pix_fmt === 'yuv420p' && video?.color_space === 'bt709', `${format} 视频格式错误`)
   assert(video.avg_frame_rate === '30/1' && Number(video.nb_frames) === film.seconds * FPS, `${format} 帧率或帧数错误`)
-  assert(audio?.codec_name === 'aac' && audio?.sample_rate === '48000' && audio?.channels === 2, `${format} 音频格式错误`)
   assert(Math.abs(Number(media.format.duration) - film.seconds) <= 0.1, `${format} 容器时长超限`)
   checkFaststart(await fs.readFile(file))
   const cover = await fs.readFile(path.join(targetDir, `weapp-tailwindcss-${format}-cover.png`))
   assert(cover.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' && cover.readUInt32BE(16) === film.width && cover.readUInt32BE(20) === film.height, `${format} 封面尺寸错误`)
+  if (isTypographyCut(format, locale)) {
+    assert(!audio, `${locale}/${format} 应为无声成片。口播稿见 src/launch/voiceover.ts`)
+    const decode = await execa('ffmpeg', ['-hide_banner', '-v', 'info', '-xerror', '-i', file, '-vf', 'blackdetect=d=0.1:pix_th=0.01:pic_th=0.995', '-f', 'null', '-'])
+    assert(!decode.stderr.includes('black_start:'), `${format} 存在黑帧片段`)
+    reports.push({ locale, format, width: film.width, height: film.height, frames: Number(video.nb_frames), fps: video.avg_frame_rate, seconds: Number(media.format.duration), video: video.codec_name, pixelFormat: video.pix_fmt, colorSpace: video.color_space, audio: 'none', silent: true, faststart: true, fullDecode: true, subtitleCues: 0, bytes: Number(media.format.size) })
+    continue
+  }
+  assert(audio?.codec_name === 'aac' && audio?.sample_rate === '48000' && audio?.channels === 2, `${format} 音频格式错误`)
   const voices: Voice[] = JSON.parse(await fs.readFile(path.join(audioDir, locale, format, 'voice.json'), 'utf8'))
   assert(voices.length === film.scenes.length, `${format} 配音缺失`)
   for (const scene of film.scenes) {
     const voice = voices.find(item => item.id === scene.id)
     assert(voice && voice.start >= scene.from && voice.start + voice.duration <= scene.from + scene.duration - 0.15, `${format}/${scene.id} 配音越界`)
-    const script = scriptFor(locale, format, scene.id)
+    const script = scriptFor(locale, format, scene.id as SceneId)
     assert(voice.text === script.captions.join(locale === 'en' ? ' ' : '') && JSON.stringify(voice.captions) === JSON.stringify(script.captions), '配音文案过期')
     assert(Math.abs(voice.start - scene.from - scene.offset) < 0.001, '配音起点过期')
-    assert(JSON.stringify(timing[locale]?.[format]?.[scene.id]) === JSON.stringify(beatTimes(voice, motionMarkers[locale][format][scene.id] ?? [], scene.offset)), '动效词边界过期')
+    assert(JSON.stringify(timing[locale]?.[format]?.[scene.id]) === JSON.stringify(beatTimes(voice, motionMarkers[locale][format][scene.id as SceneId] ?? [], scene.offset)), '动效词边界过期')
     assert(voice.words.length > 0, `${format}/${scene.id} 缺少词级时间戳`)
   }
   const cues = createCues(voices, locale)

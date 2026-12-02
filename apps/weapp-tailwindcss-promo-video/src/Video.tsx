@@ -3,7 +3,8 @@ import type { Format, Locale, SceneId } from './config'
 import { useEffect, useState } from 'react'
 import { AbsoluteFill, Audio, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame } from 'remotion'
 import { Stage } from './components/Stage'
-import { films, FPS, SAFE, sceneAtFrame } from './config'
+import { films, FPS, isTypographyCut, SAFE, sceneAtFrame } from './config'
+import { LaunchCover, LaunchVideo } from './launch/LaunchVideo'
 import subtitles from './generated/subtitles.json'
 import { Craft } from './scenes/Craft'
 import { Ecosystem } from './scenes/Ecosystem'
@@ -47,6 +48,9 @@ function Scene({ id, frame, portrait, locale }: { id: SceneId, frame: number, po
 export function PromoVideo({ format, locale = 'zh', muted = false }: { format: Format, locale?: Locale, muted?: boolean }) {
   useFonts()
   const frame = useCurrentFrame()
+  if (isTypographyCut(format, locale)) {
+    return <LaunchVideo />
+  }
   const portrait = format === 'portrait'
   const film = films[format]
   const cues = (subtitles as Partial<Record<Locale, Partial<Record<Format, Cue[]>>>>)[locale]?.[format] ?? []
@@ -70,5 +74,8 @@ export function PromoVideo({ format, locale = 'zh', muted = false }: { format: F
 }
 export function PromoCover({ format, locale = 'zh' }: { format: Format, locale?: Locale }) {
   useFonts()
+  if (isTypographyCut(format, locale)) {
+    return <LaunchCover />
+  }
   return <Stage portrait={format === 'portrait'} locale={locale} cover><Opening frame={45} portrait={format === 'portrait'} locale={locale} cover /></Stage>
 }
