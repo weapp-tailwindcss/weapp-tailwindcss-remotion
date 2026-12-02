@@ -1,35 +1,5 @@
 {
   "zh": {
-    "landscape": {
-      "intro": [
-        0
-      ],
-      "craft": [
-        0,
-        2.542666,
-        3.09825
-      ],
-      "pipeline": [
-        0
-      ],
-      "platforms": [
-        0
-      ],
-      "ecosystem": [
-        0
-      ],
-      "setup": [
-        0,
-        3.024083,
-        4.760166000000001
-      ],
-      "tools": [
-        0
-      ],
-      "cta": [
-        0
-      ]
-    },
     "portrait": {
       "intro": [
         0

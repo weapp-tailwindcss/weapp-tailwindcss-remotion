@@ -5,8 +5,9 @@ export const LOCALES = ['zh', 'en'] as const
 export type Format = typeof FORMATS[number]
 export type Locale = typeof LOCALES[number]
 export type SceneId = 'intro' | 'craft' | 'pipeline' | 'platforms' | 'ecosystem' | 'setup' | 'tools' | 'cta'
-export interface Scene { id: SceneId, from: number, duration: number, offset: number }
-export interface Film { id: string, width: number, height: number, seconds: number, scenes: Scene[] }
+export type LaunchSceneId = 'open' | 'fanout' | 'integrate' | 'install' | 'end'
+export interface Scene<Id extends string = SceneId> { id: Id, from: number, duration: number, offset: number }
+export interface Film<Id extends string = SceneId> { id: string, width: number, height: number, seconds: number, scenes: Scene<Id>[] }
 export interface Narration { captions: string[], spoken?: string }
 
 export const films: Record<Format, Film> = {
@@ -40,6 +41,25 @@ export const films: Record<Format, Film> = {
       { id: 'cta', from: 26, duration: 4, offset: 0.08 },
     ],
   },
+}
+export const launchFilm: Film<LaunchSceneId> = {
+  id: 'WeappPromoLandscape',
+  width: 1920,
+  height: 1080,
+  seconds: 30,
+  scenes: [
+    { id: 'open', from: 0, duration: 5, offset: 0 },
+    { id: 'fanout', from: 5, duration: 8, offset: 0 },
+    { id: 'integrate', from: 13, duration: 9, offset: 0 },
+    { id: 'install', from: 22, duration: 5, offset: 0 },
+    { id: 'end', from: 27, duration: 3, offset: 0 },
+  ],
+}
+export function isTypographyCut(format: Format, locale: Locale) {
+  return format === 'landscape' && locale === 'zh'
+}
+export function filmFor(format: Format, locale: Locale): Film<string> {
+  return isTypographyCut(format, locale) ? launchFilm : films[format]
 }
 export const voices = {
   zh: { name: 'zh-CN-XiaoxiaoNeural', rate: '+8%' },

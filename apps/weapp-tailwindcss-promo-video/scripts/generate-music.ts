@@ -2,14 +2,18 @@ import { Buffer } from 'node:buffer'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
-import { films } from '../src/config'
+import { filmFor, isTypographyCut } from '../src/config'
 import { musicSample } from './audio/synthesis'
 import { audioDir } from './paths'
 import { selection } from './selection'
 
 const rate = 48_000
 for (const { locale, format } of selection(process.argv.slice(2)).variants) {
-  const film = films[format]
+  if (isTypographyCut(format, locale)) {
+    console.log(`${locale}/${format}: 无声字体成片，跳过配乐。`)
+    continue
+  }
+  const film = filmFor(format, locale)
   const samples = rate * film.seconds
   const buffer = Buffer.alloc(44 + samples * 4)
   buffer.write('RIFF', 0)
