@@ -1,18 +1,19 @@
-import { fanoutParts, launchCopy } from '../copy'
+import { fanoutParts, launchCopy, targetOutput } from '../copy'
 import { C } from '../../config'
 import { enter } from '../../motion'
 import { Headline, reveal } from '../ui'
 import { Accent } from '../../components/Stage'
 
-const source = { x: 96, y: 608, w: 620, h: 150 }
-const targetX = 1100
-const targetW = 724
-const targetH = 112
-const targetTops = [412, 548, 684, 820] as const
+const source = { x: 72, y: 528, w: 620, h: 268 }
+const targetX = 1088
+const targetW = 748
+const targetH = 128
+const targetTops = [388, 528, 668, 808] as const
 
 export function FanoutScene({ frame }: { frame: number }) {
   const sourceCenterY = source.y + source.h / 2
   const exitX = source.x + source.w
+  const strike = enter(frame, 22, 28)
   return (
     <>
       <Headline frame={frame}>
@@ -30,10 +31,10 @@ export function FanoutScene({ frame }: { frame: number }) {
           </linearGradient>
         </defs>
         {launchCopy.targets.map((name, index) => {
-          const progress = enter(frame, 34 + index * 26, 34)
+          const progress = enter(frame, 52 + index * 22, 30)
           const centerY = targetTops[index] + targetH / 2
-          const path = `M ${exitX} ${sourceCenterY} C ${exitX + 150} ${sourceCenterY}, ${targetX - 160} ${centerY}, ${targetX} ${centerY}`
-          const point = cubic(progress, exitX, sourceCenterY, exitX + 150, sourceCenterY, targetX - 160, centerY, targetX, centerY)
+          const path = `M ${exitX} ${sourceCenterY} C ${exitX + 160} ${sourceCenterY}, ${targetX - 170} ${centerY}, ${targetX} ${centerY}`
+          const point = cubic(progress, exitX, sourceCenterY, exitX + 160, sourceCenterY, targetX - 170, centerY, targetX, centerY)
           return (
             <g key={name}>
               <path d={path} pathLength={1} stroke="#1C4258" strokeWidth={2} fill="none" />
@@ -43,21 +44,54 @@ export function FanoutScene({ frame }: { frame: number }) {
           )
         })}
       </svg>
-      <div style={{ position: 'absolute', left: source.x, top: source.y, width: source.w, height: source.h, borderRadius: 20, border: '1px solid #6E9BB86A', background: 'linear-gradient(180deg,#123044,#081621)', boxShadow: '0 24px 60px #00000040', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 36px', ...reveal(frame, 8) }}>
-        <div className="mono" style={{ fontSize: 30, color: '#D8F6FF' }}>{launchCopy.importLine}</div>
-        <div className="mono" style={{ marginTop: 14, fontSize: 18, color: '#8FB6C8' }}>{launchCopy.classes.join(' ')}</div>
+      <div style={{ position: 'absolute', left: source.x, top: source.y, width: source.w, height: source.h, borderRadius: 20, border: '1px solid #6E9BB86A', background: 'linear-gradient(180deg,#123044,#081621)', boxShadow: '0 24px 60px #00000040', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 32px', gap: 14, ...reveal(frame, 6) }}>
+        <div className="mono" style={{ fontSize: 28, color: '#D8F6FF' }}>{launchCopy.importLine}</div>
+        <div className="mono" style={{ fontSize: 22, color: '#E7F7FF' }}>
+          {launchCopy.classes.join(' ')}
+          <span style={{ color: '#8FD4F2' }}>{`  ${targetOutput.written}`}</span>
+        </div>
+        <div>
+          <div className="mono" style={{ fontSize: 14, letterSpacing: 0.6, color: '#8AA8BA', marginBottom: 6 }}>Tailwind CSS</div>
+          <StruckSelector amount={strike} />
+        </div>
       </div>
       {launchCopy.targets.map((name, index) => {
-        const progress = enter(frame, 34 + index * 26, 34)
-        const appear = enter(frame, 12, 16)
+        const progress = enter(frame, 52 + index * 22, 30)
+        const appear = enter(frame, 10, 16)
+        const web = name === 'Web'
+        const landed = web ? targetOutput.web : targetOutput.miniProgram
         return (
-          <div key={name} style={{ position: 'absolute', left: targetX, top: targetTops[index], width: targetW, height: targetH, borderRadius: 18, border: `1px solid ${progress > 0.85 ? '#5DDCB0' : '#2C5168'}`, background: progress > 0.85 ? 'linear-gradient(90deg,#10362E,#0C2234)' : '#0A1A28', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 32px', opacity: appear * (0.45 + progress * 0.55), transform: `translateY(${(1 - appear) * 12}px)` }}>
-            <div style={{ fontSize: 36, fontWeight: 680, letterSpacing: -0.4 }}>{name}</div>
-            <div className="mono" style={{ marginTop: 6, fontSize: 16, color: '#9FE6C8', opacity: progress }}>{launchCopy.classes.join(' ')}</div>
+          <div key={name} style={{ position: 'absolute', left: targetX, top: targetTops[index], width: targetW, height: targetH, borderRadius: 18, border: `1px solid ${progress > 0.85 ? '#5DDCB0' : '#2C5168'}`, background: progress > 0.85 ? 'linear-gradient(90deg,#10362E,#0C2234)' : '#0A1A28', display: 'flex', alignItems: 'center', gap: 22, padding: '0 28px', opacity: appear * (0.55 + progress * 0.45), transform: `translateY(${(1 - appear) * 12}px)` }}>
+            <div style={{ width: 132, fontSize: 32, fontWeight: 680, letterSpacing: -0.4 }}>{name}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="mono" style={{ fontSize: 16, color: '#8FB6C8' }}>{launchCopy.classes.join(' ')}</div>
+              <div style={{ position: 'relative', height: 28, marginTop: 4 }}>
+                {!web && (
+                  <div className="mono" style={{ fontSize: 18, color: '#E7B4B4', opacity: 1 - progress, textDecoration: 'line-through', textDecorationColor: '#E07A7A' }}>{targetOutput.tailwindSelector}</div>
+                )}
+                <div className="mono" style={{ position: web ? 'relative' : 'absolute', left: 0, top: 0, fontSize: 20, color: '#C8FFE8', opacity: web ? 1 : progress }}>{landed}</div>
+              </div>
+            </div>
+            <div style={{ width: 48, height: 48, borderRadius: 14, background: '#F4F7FA', display: 'grid', placeItems: 'center', opacity: 0.45 + progress * 0.55 }}>
+              <div style={{ width: 28, height: 28, borderRadius: 8, background: targetOutput.color, opacity: 0.15 + progress * 0.85 }} />
+            </div>
           </div>
         )
       })}
     </>
+  )
+}
+
+function StruckSelector({ amount }: { amount: number }) {
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex' }}>
+      <span className="mono" style={{ fontSize: 22, color: '#E7C2C2' }}>
+        {targetOutput.tailwindSelector.split('').map((character, index) => (
+          <span key={`${character}-${index}`} style={{ color: '\\[]#'.includes(character) ? '#F3A3A3' : '#D5E4EE' }}>{character}</span>
+        ))}
+      </span>
+      <span style={{ position: 'absolute', left: 0, top: '55%', height: 2, width: `${amount * 100}%`, background: '#E07A7A' }} />
+    </div>
   )
 }
 

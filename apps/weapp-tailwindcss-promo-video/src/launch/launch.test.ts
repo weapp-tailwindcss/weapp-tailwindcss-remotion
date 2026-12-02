@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { filmFor, FPS, isTypographyCut, launchFilm } from '../config'
-import { fanoutParts, installCommand, integrateParts, launchCopy, openParts } from './copy'
+import { fanoutParts, installCommand, integrateParts, launchCopy, openParts, openStyles, targetOutput } from './copy'
 import { launchVoiceover } from './voiceover'
 
 describe('30 秒中文横版分镜', () => {
@@ -53,6 +53,17 @@ describe('30 秒中文横版分镜', () => {
     expect(launchCopy.classes.join(' ')).toBe('px-4 py-2 text-white')
     expect([...launchCopy.targets]).toEqual(['微信', '支付宝', '抖音', 'Web'])
     expect([...launchCopy.platforms]).toEqual(['微信', '支付宝', '抖音', 'uni-app', 'Taro', 'Mpx'])
+    expect(openStyles.map(style => style.css)).toEqual([
+      'padding-inline: calc(var(--spacing) * 4)',
+      'padding-block: calc(var(--spacing) * 2)',
+      'color: #fff',
+    ])
+    expect(openStyles.find(style => style.className === 'text-white')?.css).not.toMatch(/background|blue|0EA5E9/i)
+    expect(targetOutput.written).toBe('bg-[#07C160]')
+    expect(targetOutput.web).toBe('bg-[#07C160]')
+    expect(targetOutput.miniProgram).toBe('bg-_b_h07C160_B')
+    expect(targetOutput.tailwindSelector).toBe(String.raw`.bg-\[\#07C160\]`)
+    expect(targetOutput.miniProgram).not.toBe(targetOutput.web)
   })
 
   it('口播稿留到以后，不写进画面主标题', () => {

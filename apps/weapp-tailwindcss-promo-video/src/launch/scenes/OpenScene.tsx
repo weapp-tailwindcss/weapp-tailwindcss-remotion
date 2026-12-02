@@ -1,5 +1,4 @@
-import { launchCopy, openParts } from '../copy'
-import { C } from '../../config'
+import { launchCopy, openParts, openStyles } from '../copy'
 import { enter } from '../../motion'
 import { Headline, paint, reveal, Window } from '../ui'
 import { Accent } from '../../components/Stage'
@@ -8,11 +7,9 @@ const beats = [32, 66, 100] as const
 
 export function OpenScene({ frame }: { frame: number }) {
   const lit = beats.map((_, index) => enter(frame, beats[index], 12))
-  const padX = paintNumber(frame, [32, 64], 20, 84)
-  const padY = paintNumber(frame, [66, 98], 12, 40)
-  const ink = paint(frame, [100, 128], '#1A3346', '#FFFFFF')
-  const fill = paint(frame, [100, 128], '#FFFFFF', C.blue)
-  const edge = paint(frame, [100, 128], '#D3DDE6', C.blue)
+  const padX = paintNumber(frame, [32, 64], 16, 72)
+  const padY = paintNumber(frame, [66, 98], 8, 34)
+  const ink = paint(frame, [100, 128], '#8EA3B5', '#FFFFFF')
   return (
     <>
       <Headline frame={frame}>
@@ -37,11 +34,11 @@ export function OpenScene({ frame }: { frame: number }) {
           </div>
         </Window>
       </div>
-      <div style={{ position: 'absolute', left: 1128, top: 430, width: 696, height: 400, borderRadius: 28, background: 'linear-gradient(180deg,#F7FBFD,#E6EEF3)', boxShadow: '0 36px 90px #00000055', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 32, ...reveal(frame, 18) }}>
-        <div style={{ padding: `${padY}px ${padX}px`, borderRadius: 18, background: fill, color: ink, border: `1.5px solid ${edge}`, fontSize: 52, fontWeight: 720, lineHeight: 1.1, letterSpacing: 2, boxShadow: `0 18px 40px rgba(14,165,233,${0.08 + lit[2] * 0.38})` }}>{launchCopy.button}</div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          {launchCopy.classes.map((name, index) => (
-            <span key={name} className="mono" style={{ fontSize: 20, lineHeight: 1, padding: '8px 12px', borderRadius: 999, color: mixText('#7C93A3', '#0F5C56', lit[index]), background: `rgba(15,118,110,${0.04 + lit[index] * 0.14})` }}>{name}</span>
+      <div style={{ position: 'absolute', left: 1128, top: 430, width: 696, height: 420, borderRadius: 28, background: 'linear-gradient(180deg,#F7FBFD,#E6EEF3)', boxShadow: '0 36px 90px #00000055', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, ...reveal(frame, 18) }}>
+        <div style={{ padding: `${padY}px ${padX}px`, borderRadius: 18, background: '#1B2836', color: ink, border: '1.5px solid #314556', fontSize: 52, fontWeight: 720, lineHeight: 1.1, letterSpacing: 2 }}>{launchCopy.button}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 520 }}>
+          {openStyles.map((style, index) => (
+            <div key={style.className} className="mono" style={{ fontSize: 20, lineHeight: 1.3, color: '#1A3C4E', opacity: lit[index] }}>{style.css}</div>
           ))}
         </div>
       </div>

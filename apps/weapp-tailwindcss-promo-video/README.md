@@ -8,8 +8,8 @@ Composition 仍是 `WeappPromoLandscape`。30fps，900 帧，无声。画面按�
 
 | 时间 | 画面 |
 | --- | --- |
-| 0:00–0:05 | 小程序里，也能这么写 Tailwind。编辑器里的 `class="px-4 py-2 text-white"` 逐个点亮，右侧按钮出现对应样式。 |
-| 0:05–0:13 | 同一套原子类，按目标端生成正确样式。`@import "tailwindcss";` 分出四条路径，落到微信、支付宝、抖音和 Web。 |
+| 0:00–0:05 | 小程序里，也能这么写 Tailwind。`px-4` 只加水平内边距，`py-2` 只加垂直内边距，`text-white` 只把文字变成 `#fff`。按钮底色不变。 |
+| 0:05–0:13 | 同一套原子类，按目标端生成正确样式。`@import "tailwindcss";` 分出四条路径。`bg-[#07C160]` 在 Web 保持原样；Tailwind 生成的 `.bg-\[\#07C160\]` 含有小程序类名不能写的 `[ ] #`，微信、支付宝、抖音落到 `bg-_b_h07C160_B`。转义规则与迁移文档里的 `bg-[#102938] -> bg-_b_h102938_B` 相同。 |
 | 0:13–0:22 | 现有项目，直接接入。先出现「不用改路由 / 不用换打包」，再依次点亮微信、支付宝、抖音、uni-app、Taro、Mpx。 |
 | 0:22–0:27 | 终端打出 `pnpm add -D tailwindcss weapp-tailwindcss`。 |
 | 0:27–0:30 | weapp-tailwindcss / tw.weapp.dev |
